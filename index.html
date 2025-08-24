@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍔 Sandwich Builder Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f8f8ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    h1, h2 {
+      text-align: center;
+      margin: 10px 0;
+    }
+    .container {
+      max-width: 500px;
+      width: 100%;
+      background: #fff;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 2px 12px #d1e3ff80;
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 15px 0;
+    }
+    button {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 2px solid #4287f5;
+      cursor: pointer;
+      transition: background 0.2s;
+      background: #f0f0f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.selected {
+      background: #ffb347;
+    }
+    .burger-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      min-height: 240px;
+      margin-bottom: 20px;
+    }
+    .burger-stack img {
+      width: 180px;
+      margin: 2px 0;
+    }
+    .whatsapp-button {
+      display: block;
+      text-align: center;
+      background: #25d366;
+      color: white;
+      padding: 12px 28px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+    .show-name {
+      text-align: center;
+      min-height: 22px;
+      margin: 10px 0;
+      font-size: 1.1rem;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🍔 Sandwich Builder Game</h1>
+    <div class="burger-stack" id="burger-stack"></div>
+    <h2 id="stage-title"></h2>
+    <div class="show-name" id="show-name"></div>
+    <div class="button-row" id="choices"></div>
+    <div class="button-row" id="nav-buttons"></div>
+  </div>
+
+  <script>
+    const BREAD_BOTTOM = "https://i.imgur.com/FjK82Jp.png";
+    const BREAD_TOP = "https://i.imgur.com/5UuFZtW.png";
+    const PACMAN_CHEF = "https://pngimg.com/uploads/pacman/pacman_PNG27.png";
+    const JALAPENO_IMG = "https://i.imgur.com/VnBWkB9.png";
+
+    const VEGGIES = [
+      { name: "Lettuce", img: "https://i.imgur.com/O4Yw2bE.png" },
+      { name: "Tomato", img: "https://i.imgur.com/Ef4QjDy.png" },
+      { name: "Pickles", img: "https://i.imgur.com/NkJj1kZ.png" },
+    ];
+    const PROTEINS = [
+      { name: "Spicy Crispy Chicken", img: "https://i.imgur.com/BzXn6NI.png" },
+      { name: "Beef Burger", img: "https://i.imgur.com/ZiQv6Jv.png" },
+      { name: "Crispy Chicken", img: "https://i.imgur.com/BzXn6NI.png" },
+      { name: "Grilled Chicken", img: "https://i.imgur.com/6khA6wI.png" },
+    ];
+    const TOPPINGS = [
+      { name: "American Cheese", img: "https://i.imgur.com/1b3k5BV.png" },
+      { name: "Crispy Onion", img: "https://i.imgur.com/2sWw7fJ.png" },
+      { name: "Caramelized Onion", img: "https://i.imgur.com/2sWw7fJ.png" },
+      { name: "Fried Mozzarella Sticks", img: "https://i.imgur.com/z7mYw2v.png" },
+      { name: "Mushroom", img: "https://i.imgur.com/Z9yQvKf.png" },
+      { name: "Beef Bacon", img: "https://i.imgur.com/WU1b3kB.png" },
+      { name: "Grilled Onion", img: "https://i.imgur.com/2sWw7fJ.png" },
+      { name: "Smoked Turkey", img: "https://i.imgur.com/Hm1Xn9C.png" },
+      { name: "Smoked Beef", img: "https://i.imgur.com/WU1b3kB.png" },
+    ];
+    const SAUCES = [
+      "Cheddar (Mild)","Cheddar (Spicy)","Boston Sauce","Hot Sauce","Demi-Glace","Ranch",
+      "Buffalo","Sweet Chili","Honey Mustard","BBQ","Hickory BBQ","Texas Sauce",
+      "Thousand Island","Ketchup","Mayo","Mustard"
+    ];
+
+    const STAGES = ["bread","veggies","protein","toppings","jalapenos","sauces","topbun","finish"];
+    let stage = 0;
+    let selections = { veggies: [], protein: "", toppings: [], jalapenos: null, sauces: [] };
+    let burgerLayers = [BREAD_BOTTOM];
+
+    const stageTitle = document.getElementById("stage-title");
+    const showName = document.getElementById("show-name");
+    const choicesDiv = document.getElementById("choices");
+    const navButtonsDiv = document.getElementById("nav-buttons");
+    const burgerStack = document.getElementById("burger-stack");
+
+    function updateBurger() {
+      burgerStack.innerHTML = "";
+      burgerLayers.filter(Boolean).forEach(img => {
+        const el = document.createElement("img");
+        el.src = img;
+        burgerStack.appendChild(el);
+      });
+    }
+
+    function renderStage() {
+      choicesDiv.innerHTML = "";
+      navButtonsDiv.innerHTML = "";
+      showName.textContent = "";
+      const current = STAGES[stage];
+
+      if(current==="bread"){
+        stageTitle.textContent = "Bread (Bottom Bun)";
+        showName.textContent = "Bread is fixed for every burger!";
+      }
+
+      if(current==="veggies"){
+        stageTitle.textContent = "Choose your Veggies";
+        VEGGIES.forEach(v=>{
+          const btn = document.createElement("button");
+          btn.textContent = v.name;
+          if(selections.veggies.includes(v.name)) btn.classList.add("selected");
+          btn.onclick = ()=>{
+            if(selections.veggies.includes(v.name)) selections.veggies = selections.veggies.filter(i=>i!==v.name);
+            else selections.veggies.push(v.name);
+            showName.textContent = v.name;
+            updateBurgerLayers();
+            renderStage();
+          };
+          choicesDiv.appendChild(btn);
+        });
+      }
+
+      if(current==="protein"){
+        stageTitle.textContent = "Choose your Protein";
+        PROTEINS.forEach(p=>{
+          const btn = document.createElement("button");
+          btn.textContent = p.name;
+          if(selections.protein===p.name) btn.classList.add("selected");
+          btn.onclick = ()=>{
+            selections.protein = p.name;
+            showName.textContent = p.name;
+            updateBurgerLayers();
+            renderStage();
+          };
+          choicesDiv.appendChild(btn);
+        });
+      }
+
+      if(current==="toppings"){
+        stageTitle.textContent = "Choose your Toppings";
+        TOPPINGS.forEach(t=>{
+          const btn = document.createElement("button");
+          btn.textContent = t.name;
+          if(selections.toppings.includes(t.name)) btn.classList.add("selected");
+          btn.onclick = ()=>{
+            if(selections.toppings.includes(t.name)) selections.toppings = selections.toppings.filter(i=>i!==t.name);
+            else selections.toppings.push(t.name);
+            showName.textContent = t.name;
+            updateBurgerLayers();
+            renderStage();
+          };
+          choicesDiv.appendChild(btn);
+        });
+      }
+
+      if(current==="jalapenos"){
+        stageTitle.textContent = "Jalapeño?";
+        ["Yes","No"].forEach(opt=>{
+          const btn = document.createElement("button");
+          btn.textContent = opt;
+          if((opt==="Yes" && selections.jalapenos===true)||(opt==="No" && selections.jalapenos===false)) btn.classList.add("selected");
+          btn.onclick = ()=>{
+            selections.jalapenos = opt==="Yes";
+            showName.textContent = "Jalapeños: "+opt;
+            updateBurgerLayers();
+            renderStage();
+          };
+          choicesDiv.appendChild(btn);
+        });
+      }
+
+      if(current==="sauces"){
+        stageTitle.textContent = "Choose your Sauces";
+        SAUCES.forEach(s=>{
+          const btn = document.createElement("button");
+          btn.textContent = s;
+          if(selections.sauces.includes(s)) btn.classList.add("selected");
+          btn.onclick = ()=>{
+            if(selections.sauces.includes(s)) selections.sauces = selections.sauces.filter(i=>i!==s);
+            else selections.sauces.push(s);
+            showName.textContent = s;
+            updateBurgerLayers();
+            renderStage();
+          };
+          choicesDiv.appendChild(btn);
+        });
+      }
+
+      if(current==="topbun"){
+        stageTitle.textContent = "Top Bun";
+        showName.textContent = "Ready to close your sandwich?";
+        const btn = document.createElement("button");
+        btn.textContent = "Add Top Bun & Finish";
+        btn.onclick = ()=>{
+          burgerLayers.push(BREAD_TOP);
+          stage++;
+          renderStage();
+        };
+        choicesDiv.appendChild(btn);
+      }
+
+      if(current==="finish"){
+        stageTitle.textContent = "Thank you for choosing Pac-Mac!";
+        showName.innerHTML = `<pre>Here is my order:
+Bread (Bottom Bun)
+Veggies: ${selections.veggies.length?selections.veggies.join(", "):"None"}
+Protein: ${selections.protein||"None"}
+Toppings: ${selections.toppings.length?selections.toppings.join(", "):"None"}
+Jalapeño: ${selections.jalapenos===null?"None":selections.jalapenos?"Yes":"No"}
+Sauces: ${selections.sauces.length?selections.sauces.join(", "):"None"}
+Top Bun</pre>`;
+
+        const waLink = document.createElement("a");
+        waLink.href = `https://wa.me/201005378638?text=${encodeURIComponent(showName.textContent)}`;
+        waLink.target="_blank";
+        waLink.className="whatsapp-button";
+        waLink.textContent="Send Order via WhatsApp";
+        choicesDiv.appendChild(waLink);
+
+        const restartBtn = document.createElement("button");
+        restartBtn.textContent="Make Another Sandwich";
+        restartBtn.onclick=()=>{
+          stage=0;
+          selections={ veggies: [], protein: "", toppings: [], jalapenos: null, sauces: [] };
+          burgerLayers=[BREAD_BOTTOM];
+          renderStage();
+        };
+        navButtonsDiv.appendChild(restartBtn);
+      }
+
+      renderNavButtons();
+      updateBurger();
+    }
+
+    function updateBurgerLayers(){
+      burgerLayers=[BREAD_BOTTOM];
+      selections.veggies.forEach(v=>{ 
+        const item = VEGGIES.find(i=>i.name===v);
+        if(item) burgerLayers.push(item.img);
+      });
+      if(selections.protein){
+        const item = PROTEINS.find(i=>i.name===selections.protein);
+        if(item) burgerLayers.push(item.img);
+      }
+      selections.toppings.forEach(t=>{
+        const item = TOPPINGS.find(i=>i.name===t);
+        if(item) burgerLayers.push(item.img);
+      });
+      if(selections.jalapenos) burgerLayers.push(JALAPENO_IMG);
+    }
+
+    function renderNavButtons(){
+      navButtonsDiv.innerHTML="";
+      if(stage>0 && stage<STAGES.length-1){
+        const backBtn = document.createElement("button");
+        backBtn.textContent="Back";
+        backBtn.onclick=()=>{
+          stage--;
+          if(stage===0) burgerLayers=[BREAD_BOTTOM];
+          renderStage();
+        };
+        navButtonsDiv.appendChild(backBtn);
+      }
+      if(stage<STAGES.length-2){
+        const nextBtn = document.createElement("button");
+        nextBtn.textContent="Next";
+        nextBtn.onclick=()=>{
+          stage++;
+          renderStage();
+        };
+        navButtonsDiv.appendChild(nextBtn);
+      }
+    }
+
+    renderStage();
+  </script>
+</body>
+</html>
